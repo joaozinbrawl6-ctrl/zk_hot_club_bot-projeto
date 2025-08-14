@@ -1,0 +1,65 @@
+import os
+import telebot
+from telebot import types
+
+# Configurações
+TOKEN = "8398411787:AAFdnFHGrwFoEz0hNa7Qo2sLRKQMrXMUACo"
+PIX_KEY = "joaozinbrawl6@gmail.com"
+USER_ID_ADMIN = 5524093272  # seu ID
+
+# Links dos grupos
+GRUPOS = {
+    "Variedades - R$10": "https://t.me/+2oqbp-UdEKg0YzEx",
+    "Exclusivo Gold - R$15": "https://t.me/+TF8V8GQIk8MxZDAx",
+    "Exclusivo Diamond - R$18": "https://t.me/+OvtNc2CTAhQ0Yzk5"
+}
+
+bot = telebot.TeleBot(TOKEN)
+
+# Comando /start
+@bot.message_handler(commands=["start"])
+def start(message):
+    markup = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    markup.add("💎 Planos VIP", "📸 Ver Prévia")
+    bot.send_message(message.chat.id, "Bem-vindo ao ZK HOT CLUB 🔥\nEscolha uma opção:", reply_markup=markup)
+
+# Mostrar planos
+@bot.message_handler(func=lambda m: m.text == "💎 Planos VIP")
+def planos(message):
+    texto = "Escolha seu plano:\n\n"
+    for nome, link in GRUPOS.items():
+        preco = nome.split(" - R$")[1]
+        texto += f"🔹 {nome} — {preco} reais\n"
+    texto += f"\nPagamento via PIX: `{PIX_KEY}`\nApós pagar, envie o comprovante aqui."
+    bot.send_message(message.chat.id, texto, parse_mode="Markdown")
+
+# Mostrar prévias
+@bot.message_handler(func=lambda m: m.text == "📸 Ver Prévia")
+def previa(message):
+    pasta_previas = "previas"
+    if not os.path.exists(pasta_previas):
+        bot.send_message(message.chat.id, "Nenhuma prévia disponível no momento.")
+        return
+    for arquivo in os.listdir(pasta_previas):
+        caminho = os.path.join(pasta_previas, arquivo)
+        if arquivo.lower().endswith((".jpg", ".png", ".jpeg")):
+            with open(caminho, "rb") as img:
+                bot.send_photo(message.chat.id, img)
+        elif arquivo.lower().endswith((".mp4", ".mov", ".avi", ".mkv")):
+            with open(caminho, "rb") as vid:
+                bot.send_video(message.chat.id, vid)
+
+# Receber comprovante e encaminhar para admin
+@bot.message_handler(content_types=["photo"])
+def receber_comprovante(message):
+    bot.forward_message(USER_ID_ADMIN, message.chat.id, message.message_id)
+    bot.send_message(message.chat.id, "✅ Comprovante enviado! Aguarde a confirmação do administrador.")
+
+print("Bot rodando...")
+bot.infinity_polling()
+
+worker: python bot.py
+# ZK HOT CLUB BOT
+Bot do Telegram para venda de acesso VIP com prévias de conteúdo.
+
+pyTelegramBotAPI==4.12.0
